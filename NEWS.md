@@ -1,4 +1,2 @@
-- Zet je papers, met per vraag een notitie met je citaten, in Zotero.
-- Word met Zotero-verwijzingen: Zotero werkt de stijl en de literatuurlijst bij.
-- Het gewone Word-bestand heeft een literatuurlijst in APA-stijl.
-- Ontbrekende gegevens kun je met de DOI opzoeken bij Crossref.
+- Onder Help staat een knop om een probleem of idee te melden. Je ziet de tekst voordat je iets verstuurt.
+- De licentietekst van de lettertypen en bibliotheken zit nu in het bestand.
