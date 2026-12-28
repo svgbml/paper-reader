@@ -33,7 +33,7 @@ function render() { // called at the start and after a change of language
   const empty = !project.papers.length && !project.questions.length;
   $('start').hidden = !empty;
   $('work').hidden = empty;
-  for (const b of ['word', 'excel', 'save', 'clear']) $(b).disabled = empty;
+  for (const b of ['word', 'excel', 'zotero', 'save', 'clear']) $(b).disabled = empty;
   $('title').hidden = empty;
   $('title').value = project.title;
   $('title').placeholder = $('title').ariaLabel = t('titleHint');
@@ -46,6 +46,7 @@ function render() { // called at the start and after a change of language
   if (message) $('status').textContent = message();
   if (reading) $('viewerTitle').textContent = Calc.label(reading.paper);
   if (!empty) { renderTabs(); renderSheet(); }
+  renderDetails();
 }
 function renderTabs() {
   const tab = (id, no, text, total) => {
@@ -372,12 +373,82 @@ const saveProject = () => download(fileName('json'), JSON.stringify(project), 'a
 $('save').onclick = $('freshSave').onclick = saveProject;
 $('word').onclick = () => download(fileName('docx'), Export.docx(project, t), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 $('excel').onclick = () => download(fileName('xlsx'), Export.xlsx(project, t), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+// ---------- sources and Zotero ----------
+// Once a file is open the browser blocks internet (seal in kit.js). Looking up then needs a fresh page: the project is kept, the PDFs are not.
+const sealed = () => document.querySelectorAll('meta[http-equiv="Content-Security-Policy"]').length > 1;
+const wanted = () => project.papers.filter((p) => p.doi && !p.found);
+let looking = null; // function that gives the text below the button
+function renderDetails() {
+  const n = wanted().length;
+  $('lookup').textContent = t('lookup', { papers: count(n, 'papers') });
+  $('lookup').hidden = $('lookupText').hidden = !n;
+  $('lookup').disabled = $('sources').ariaBusy === 'true';
+  $('lookupText').textContent = [t('lookupText'), ...(sealed() ? [t('lookupReload')] : [])].join(' ');
+  $('lookupState').textContent = looking ? looking() : '';
+  $('details').replaceChildren(...[...project.papers].sort((a, b) => (a.found === 'ok') - (b.found === 'ok')).map((p) => { // what needs attention first
+    const doi = el('input', { type: 'text', value: p.doi, placeholder: 'DOI', spellcheck: false, ariaLabel: t('field', { field: 'DOI', paper: Calc.label(p) }) });
+    doi.onchange = () => {
+      const s = Calc.tidyDoi(doi.value);
+      if (s === p.doi) return;
+      p.doi = s;
+      delete p.ref;
+      delete p.found;
+      changed();
+      renderDetails();
+    };
+    const state = p.found === 'ok' ? t(Cite.source(p).complete ? 'd_ok' : 'd_own') : p.found === 'none' ? t('d_none') : p.found === 'other' ? t('d_other', { title: p.ref.title }) : t(p.doi ? 'd_new' : 'd_noDoi');
+    const pick = el('button', { type: 'button' }, t('useAnyway'));
+    pick.onclick = () => { Cite.use(p, p.ref); changed(); render(); };
+    return el('div', { className: 'paper' }, el('strong', {}, Calc.label(p)), doi, el('span', {}, state, ...(p.found === 'other' ? [pick] : [])));
+  }));
+}
+async function ask(papers) { // Crossref often answers 'too many requests', and then without the header that lets a page read that answer
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(Cite.url(papers.map((p) => p.doi)), { referrerPolicy: 'no-referrer', credentials: 'omit' });
+      if (r.ok) return (await r.json()).message.items;
+      if (r.status !== 429 && r.status < 500) throw Object.assign(new Error(`Crossref ${r.status}`), { final: true });
+    } catch (e) { if (e.final) throw e; }
+    if (i > 7) throw new Error('Crossref');
+    await new Promise((done) => setTimeout(done, 1000 + i * 500));
+  }
+}
+async function lookup() {
+  const list = wanted();
+  $('sources').ariaBusy = 'true';
+  looking = () => t('lookupBusy');
+  renderDetails();
+  let failed = false;
+  for (let i = 0; i < list.length && !failed; i += 20) {
+    const part = list.slice(i, i + 20);
+    try { Cite.apply(part, await ask(part)); changed(); } catch (e) { console.warn(e); failed = true; }
+  }
+  $('sources').ariaBusy = 'false';
+  const ok = list.filter((p) => p.found === 'ok').length;
+  looking = () => t(failed ? 'lookupFail' : 'lookupDone', { n: num(ok), papers: count(list.length, 'papers') });
+  render();
+}
+$('zotero').onclick = () => { looking = null; renderDetails(); $('sources').showModal(); };
+$('lookup').onclick = () => {
+  if (!sealed()) return lookup();
+  clearTimeout(timer);
+  timer = null;
+  if (!remember('project', project)) { looking = () => t('full'); return renderDetails(); }
+  try { sessionStorage.setItem(`${TOOL.id}:lookup`, '1'); } catch { /* then the button has to be used once more */ }
+  location.reload();
+};
+$('rdf').onclick = () => download(fileName('rdf'), Cite.rdf(project, t), 'application/rdf+xml');
+$('live').onclick = () => download(`${fileName('docx').slice(0, -5)} (Zotero).docx`, Export.docx(project, t, true), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 onFiles((list) => { addQuestions($('ask').value); $('ask').value = ''; return open(list); });
 {
   const kept = recall('project');
   if (kept) try { project = Calc.load(JSON.stringify(kept)); view = Calc.rows(project, null).length ? 'unsorted' : project.questions[0]?.id || 'papers'; } catch { /* from a newer version: start empty */ }
 }
 start();
+try {
+  if (sessionStorage.getItem(`${TOOL.id}:lookup`)) { sessionStorage.removeItem(`${TOOL.id}:lookup`); $('sources').showModal(); lookup(); }
+} catch { /* no storage */ }
 // The kit's Clear only loads the page again. Here the project is kept between visits, so starting over asks first.
 $('clear').onclick = () => $('fresh').showModal();
 $('freshGo').onclick = () => { clearTimeout(timer); timer = null; remember('project', null); location.reload(); };

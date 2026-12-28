@@ -25,6 +25,9 @@ const TOOL = require('./tool.js');
     await page.waitForSelector('.notes'); // not in the starter kit: reading the example takes a moment
     await page.waitForTimeout(900);
     await shot('example');
+    await page.click('#zotero');
+    await shot('zotero');
+    await page.click('#sources form button');
     await page.click('#help');
     await shot('help');
     await context.close();

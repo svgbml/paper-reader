@@ -124,6 +124,15 @@ dialog { border:0; border-radius:6px; padding:1.6rem; width:min(44rem,92vw); col
 dialog::backdrop { background:rgba(16,16,44,.6) }
 dialog ul { margin:0; padding-left:1.2rem } dialog li { margin-bottom:.3rem }
 dialog form { margin-top:1.1rem }
+#sourcesTitle { outline:0 }
+#sources > p { margin:.3rem 0 .6rem; max-width:62ch }
+#details { max-height:15rem; overflow:auto; margin:.6rem 0; border-block:1px solid var(--line) }
+.paper { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.2fr); gap:.3rem 1rem; align-items:center; padding:.45rem .3rem .45rem 0; overflow-wrap:anywhere }
+.paper + .paper { border-top:1px solid var(--line) }
+.paper strong { font-weight:600 }
+.paper input { width:100%; min-height:36px; padding:.2rem .5rem; background:var(--soft); border-color:transparent }
+.paper button { min-height:32px; padding:.1rem .6rem; margin-left:.5rem }
+@media (max-width:599px) { .paper { grid-template-columns:minmax(0,1fr) } }
 
 @media (min-width:900px) {
   body { height:100dvh }

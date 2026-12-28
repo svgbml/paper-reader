@@ -16,6 +16,7 @@
     <label class="file main"><span data-t="choose"></span><input type="file" id="files" accept=".pdf,.json,application/pdf" multiple></label>
     <button type="button" id="word" data-t="word"></button>
     <button type="button" id="excel" data-t="excel"></button>
+    <button type="button" id="zotero" data-t="zotero"></button>
     <button type="button" id="save" data-t="save"></button>
   </div>
 </header>
@@ -84,6 +85,22 @@
     <button data-t="cancel"></button>
   </form>
 </dialog>
+<dialog id="sources" aria-labelledby="sourcesTitle">
+  <h2 id="sourcesTitle" tabindex="-1" autofocus data-t="zoteroTitle"></h2>
+  <h3 data-t="detailsTitle"></h3>
+  <p data-t="detailsText"></p>
+  <div id="details"></div>
+  <div class="row"><button type="button" id="lookup"></button></div>
+  <p class="dim" id="lookupText"></p>
+  <p id="lookupState" role="status"></p>
+  <h3 data-t="toZoteroTitle"></h3>
+  <p data-t="toZoteroText"></p>
+  <div class="row"><button type="button" id="rdf" class="main" data-t="toZotero"></button></div>
+  <h3 data-t="liveTitle"></h3>
+  <p data-t="liveText"></p>
+  <div class="row"><button type="button" id="live" data-t="live"></button></div>
+  <form method="dialog"><button data-t="close"></button></form>
+</dialog>
 <dialog id="about" aria-labelledby="aboutTitle">
   <h2 id="aboutTitle" data-t="help"></h2>
   <h3 data-t="howTitle"></h3><ul id="how"></ul>
@@ -104,6 +121,7 @@
 <script src="calc.js"></script>
 <script src="reader.js"></script>
 <script src="export.js"></script>
+<script src="cite.js"></script>
 <script src="example.js"></script>
 <script src="text.js"></script>
 <script src="app.js"></script>
