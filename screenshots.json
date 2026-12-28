@@ -1,0 +1,13 @@
+{
+  "build": "node build.js",
+  "page": "dist/Paper-Reader.html",
+  "width": 1366,
+  "height": 800,
+  "shots": [
+    { "name": "overview", "alt": "Drie verzonnen papers in Paperlezer: links de tabel van een onderzoeksvraag met citaten, rechts de opengeslagen paper", "dark": true, "steps": [
+      { "click": "#example" }, { "wait": ".notes" },
+      { "run": "for (const i of [0, 1, 2]) { const s = document.querySelectorAll('#rules select')[i]; s.selectedIndex = i + 1; s.onchange(); }" },
+      { "click": "#tabs button:nth-child(4)" }, { "click": ".notes .source button" }, { "wait": ".textLayer span" }, { "wait": 1200 }
+    ] }
+  ]
+}

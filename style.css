@@ -1,0 +1,151 @@
+/* Indigo ink on white sheets. Colour is reserved for the marker strokes: they always have the colour the text has in the PDF. */
+@font-face { font-family:Literata; src:url(vendor/fonts/literata-latin-wght-normal.woff2) format("woff2"); font-weight:200 900 }
+@font-face { font-family:Hanken; src:url(vendor/fonts/hanken-grotesk-latin-wght-normal.woff2) format("woff2"); font-weight:100 900 }
+:root { color-scheme:light dark;
+  --desk:light-dark(#dfe2f0,#15162a); --sheet:light-dark(#fff,#20213c); --ink:light-dark(#201f4d,#e9e9f8); --dim:light-dark(#55557c,#aeaed0);
+  --line:light-dark(#c3c6dd,#41436a); --act:light-dark(#35329c,#b9b6ff); --act-ink:light-dark(#fff,#17173a); --soft:light-dark(#eef0f9,#2b2c4d); --focus:light-dark(#c2185b,#ff9ac0);
+  --yellow:light-dark(#ffe45c,#7d6a10); --green:light-dark(#b4ec9b,#2f6b2a); --blue:light-dark(#abdcff,#23588a); --pink:light-dark(#ffc2dd,#8a3560); --red:light-dark(#ffb3ab,#8c342c);
+  --orange:light-dark(#ffd0a1,#875019); --purple:light-dark(#dccbff,#5b3f96); --grey:light-dark(#dcdce4,#55566a); --none:light-dark(#dcdce4,#55566a);
+  --serif:Literata,Georgia,serif; font-size:16px }
+:root[data-theme=light] { color-scheme:light }
+:root[data-theme=dark] { color-scheme:dark }
+* { box-sizing:border-box }
+body { margin:0; min-height:100dvh; display:flex; flex-direction:column; color:var(--ink); background:var(--desk); font:400 .95rem/1.45 Hanken,"Segoe UI",sans-serif }
+[hidden] { display:none !important }
+h1, h2, h3, p { margin:0 }
+h1, h2, h3 { font-family:var(--serif); font-weight:600; line-height:1.25; overflow-wrap:anywhere }
+h1 { font-size:1.25rem } h2 { font-size:1.4rem } h3 { font-size:1.1rem; margin:1.1rem 0 .3rem }
+a { color:var(--act) }
+button, .file, select, input[type=text], input[type=search], textarea { font:inherit; color:inherit; background:var(--sheet); border:1px solid var(--line); border-radius:6px; min-height:40px; padding:.35rem .8rem }
+button, .file, select { cursor:pointer }
+button:hover, .file:hover { border-color:var(--act); background:var(--soft) }
+button:disabled { color:var(--dim); background:none; border-style:dashed; cursor:default }
+.main { background:var(--act); color:var(--act-ink); border-color:var(--act); font-weight:600 }
+.main:hover { background:color-mix(in srgb,var(--act) 85%,var(--ink)) }
+:focus-visible, .file:focus-within { outline:3px solid var(--focus); outline-offset:2px }
+textarea { width:100%; resize:vertical; line-height:1.45; field-sizing:content }
+.file { position:relative; display:inline-flex; align-items:center }
+.file input { position:absolute; opacity:0; width:1px; height:1px }
+.row, .tools { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center }
+.dim { color:var(--dim) }
+.check { display:flex; gap:.5rem; align-items:center; min-height:40px }
+.check input { width:1.2rem; height:1.2rem; accent-color:var(--act) }
+
+header { display:flex; flex-wrap:wrap; gap:.6rem 1.2rem; align-items:center; padding:.7rem 1.25rem }
+header #title { flex:1 1 14rem; min-width:0; background:none; border-color:transparent; font-weight:600 }
+header #title:hover, header #title:focus { background:var(--sheet); border-color:var(--line) }
+#update { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; margin:0 1.25rem .6rem; padding:.6rem 1rem; background:var(--sheet); border-radius:6px }
+#update p { flex:1 1 18rem }
+#bar { display:flex; flex-wrap:wrap; gap:.3rem .8rem; align-items:center; min-height:2rem; padding:0 1.25rem .4rem }
+#bar button { min-height:32px; padding:.1rem .7rem }
+#status { overflow-wrap:anywhere; white-space:pre-line; max-height:6rem; overflow:auto }
+footer { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; padding:.6rem 1.25rem; margin-top:auto }
+footer button, footer select { min-height:36px; background:none }
+.pick { display:flex; gap:.5rem; align-items:center; margin-left:auto }
+
+#start { width:min(46rem,100% - 2.5rem); margin:auto; padding:clamp(1.5rem,5vw,3.5rem); background:var(--sheet); border-radius:4px; display:grid; gap:1.1rem }
+#start h2 { font-size:clamp(1.8rem,4.6vw,2.9rem); font-weight:500; line-height:1.3; letter-spacing:-.01em }
+#start label { font-weight:600; margin-bottom:-.7rem }
+#start textarea { font-family:var(--serif); min-height:7.5rem }
+
+/* the marker: a slightly uneven stroke behind the words */
+.mark { --c:var(--none); background:linear-gradient(177.5deg,transparent 12%,var(--c) 18% 88%,transparent 93%); -webkit-box-decoration-break:clone; box-decoration-break:clone; padding:.05em .25em; margin-left:-.25em; border-radius:.5em .2em }
+[data-c=yellow] { --c:var(--yellow) } [data-c=green] { --c:var(--green) } [data-c=blue] { --c:var(--blue) } [data-c=pink] { --c:var(--pink) } [data-c=red] { --c:var(--red) }
+[data-c=orange] { --c:var(--orange) } [data-c=purple] { --c:var(--purple) } [data-c=grey] { --c:var(--grey) } [data-c=none] { --c:var(--none) }
+
+#work { flex:1; display:grid; min-height:0; padding:0 1.25rem }
+/* questions stick out of the sheet like index tabs */
+#tabs { display:flex; gap:.3rem; overflow-x:auto; padding-top:3px }
+#tabs button { display:flex; gap:.6rem; align-items:baseline; text-align:left; border-color:transparent; background:none; border-radius:6px 6px 0 0; white-space:nowrap }
+#tabs button:hover { background:color-mix(in srgb,var(--sheet) 50%,transparent) }
+#tabs button[aria-current] { background:var(--sheet); font-weight:600 }
+#tabs .no { font-family:var(--serif); font-weight:700; min-width:1ch }
+#tabs .q { overflow:hidden; text-overflow:ellipsis; max-width:12rem }
+#tabs .total { margin-left:auto; color:var(--dim); font-variant-numeric:tabular-nums; font-weight:400 }
+#sheet, #viewer { background:var(--sheet); min-width:0; padding:1.25rem clamp(1rem,2.2vw,2rem) }
+#sheet { display:flex; flex-direction:column; gap:.8rem; border-radius:0 0 4px 4px }
+.head { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:start }
+.head h2 { flex:1 1 12rem }
+#questionText { flex:1 1 16rem; font:600 1.4rem/1.3 var(--serif); border-color:transparent; margin-left:-.8rem; resize:none; overflow:hidden }
+#questionText:hover, #questionText:focus { border-color:var(--line) }
+#count { color:var(--dim) }
+#rules:empty { display:none }
+#rules { display:flex; flex-wrap:wrap; gap:.5rem 1.4rem; align-items:center }
+#rules label { display:flex; gap:.6rem; align-items:center }
+#rules select { max-width:13rem }
+#rules p { flex-basis:100% }
+#search { flex:0 1 20rem; min-width:0 }
+
+.scroll { padding-left:.35rem; margin-left:-.35rem; overflow-x:auto; container-type:inline-size; flex:none }
+table { border-collapse:collapse; width:100% }
+th, td { text-align:left; vertical-align:top; padding:.7rem 1.1rem .7rem 0; font-weight:400 }
+thead th { font-weight:600; padding-block:.3rem; color:var(--dim) }
+tbody tr { border-top:1px solid var(--line) }
+.notes td:nth-child(1) { width:9.5rem } .notes td:nth-child(3) { width:27% } .notes td:nth-child(4) { width:9rem } .notes td:last-child, .papers td:last-child { width:1%; padding-right:0 }
+.source { display:grid; gap:.3rem; justify-items:start; overflow-wrap:anywhere }
+.notes button, .papers button { min-height:32px; padding:.1rem .6rem }
+.quote { font:400 1.02rem/1.75 var(--serif); max-width:62ch; border:0; margin:0; overflow-wrap:anywhere; cursor:text }
+.quote:focus { outline:2px solid var(--focus); outline-offset:4px }
+.notes textarea { min-height:3.2rem; background:var(--soft); border-color:transparent }
+.notes textarea:hover { border-color:var(--line) }
+.pick-q { display:flex; flex-wrap:wrap; gap:.25rem }
+.pick-q button { min-width:32px; font-weight:600; font-family:var(--serif) }
+[aria-pressed=true], [aria-pressed=true]:hover { background:var(--act); color:var(--act-ink); border-color:var(--act) }
+.papers input { width:100%; min-width:5rem; min-height:36px; padding:.2rem .5rem; background:var(--soft); border-color:transparent }
+.papers .wide input { min-width:15rem }
+.papers .num input { width:4.6rem }
+.papers .n { text-align:center; font-variant-numeric:tabular-nums }
+.papers .n button { min-width:36px }
+.papers .gap { color:var(--dim) }
+.none { padding:1.5rem 0; max-width:62ch }
+
+#viewer { display:flex; flex-direction:column; gap:.6rem; min-height:0; background:var(--soft) }
+#viewer h2 { font-size:1.1rem }
+#viewer .head p { flex-basis:100% }
+#viewer button { min-height:36px }
+#pages { flex:1; overflow:auto; min-height:0; display:flex; flex-direction:column; gap:12px; position:relative }
+.page { position:relative; margin:0 auto; background:#fff; flex:none; box-shadow:0 1px 3px rgba(20,20,60,.35) }
+.page canvas { position:absolute; inset:0; width:100%; height:100% }
+.stroke { position:absolute; mix-blend-mode:multiply; background:#ffe45c; border-radius:2px }
+.stroke.now { outline:2px solid #35329c; outline-offset:2px }
+.textLayer { position:absolute; inset:0; overflow:clip; line-height:1; letter-spacing:normal; word-spacing:normal; text-align:initial; transform-origin:0 0; z-index:1; forced-color-adjust:none; text-size-adjust:none; --min-font-size:1; --text-scale-factor:calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv:calc(1 / var(--min-font-size)) }
+.textLayer :is(span,br) { color:transparent; position:absolute; white-space:pre; cursor:text; transform-origin:0 0 }
+.textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) { z-index:1; --font-height:0; font-size:calc(var(--text-scale-factor) * var(--font-height)); --scale-x:1; --rotate:0deg; transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)) }
+.textLayer .markedContent { display:contents }
+.textLayer .end { position:absolute; inset:100% 0 0; z-index:0; user-select:none; -webkit-user-select:none }
+.textLayer.selecting .end { top:0 }
+.textLayer ::selection { background:rgba(53,50,156,.3) }
+#pop { position:fixed; z-index:5; display:flex; flex-wrap:wrap; gap:.3rem; align-items:center; max-width:min(24rem,94vw); padding:.6rem .7rem; background:var(--ink); color:var(--sheet); border-radius:8px }
+#pop span { flex-basis:100% }
+#pop button { min-height:36px; min-width:38px; padding:.2rem .6rem; background:var(--sheet); color:var(--ink) }
+
+#hint { position:fixed; inset:0; z-index:9; display:grid; place-items:center; background:color-mix(in srgb,var(--act) 92%,transparent); color:var(--act-ink); font:600 2rem var(--serif); pointer-events:none }
+dialog { border:0; border-radius:6px; padding:1.6rem; width:min(44rem,92vw); color:var(--ink); background:var(--sheet) }
+dialog::backdrop { background:rgba(16,16,44,.6) }
+dialog ul { margin:0; padding-left:1.2rem } dialog li { margin-bottom:.3rem }
+dialog form { margin-top:1.1rem }
+
+@media (min-width:900px) {
+  body { height:100dvh }
+  #work { grid-template:minmax(0,1fr) / 16rem minmax(0,1fr) }
+  #work.reading { grid-template-columns:7.2rem minmax(0,1fr) minmax(0,1.05fr) }
+  #tabs { flex-direction:column; overflow:hidden auto; padding:3px 0 3px 3px }
+  #tabs button { border-radius:6px 0 0 6px; white-space:normal; width:100% }
+  #tabs .q { max-width:none; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical }
+  .reading #tabs .q { display:none }
+  .reading #tabs button { padding-inline:.6rem; gap:.4rem }
+  #sheet { overflow:auto; border-radius:0 4px 4px 4px }
+}
+@media (max-width:899px) {
+  #viewer { position:fixed; inset:0; z-index:4 }
+}
+@container (max-width:680px) { /* narrow, or beside an open paper: each note becomes a block */
+  .notes, .notes tbody, .notes tr, .notes td { display:block; width:auto !important }
+  .notes thead { display:none }
+  .notes td { padding:.35rem 0 }
+  .notes tr { padding:.7rem 0; position:relative }
+  .notes td:last-child { position:absolute; top:.5rem; right:0 }
+  .source { display:flex; flex-wrap:wrap; align-items:center; padding-right:3rem }
+}
+@media (prefers-reduced-motion:no-preference) { .fresh .mark { animation:stroke .7s ease-out both } @keyframes stroke { from { background-size:0 100%; background-repeat:no-repeat } to { background-size:100% 100%; background-repeat:no-repeat } } }
+@media print { header .tools, footer, #bar, #tabs, #viewer, #searchRow, #rules, .notes button, #removeQuestion { display:none !important } body, #work, #sheet { display:block; height:auto; overflow:visible } }
