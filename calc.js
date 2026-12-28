@@ -100,6 +100,13 @@ const Calc = (() => {
   }
   const pageOf = (paper, page) => (paper.first || 1) + page - 1;
   const label = (paper) => [paper.author || paper.title || paper.file, paper.year].filter(Boolean).join(', ');
+  // Details of a paper from Crossref: { ref, found }. found: 'ok', 'none' (not at Crossref) or 'other' (another title).
+  function details({ ref, found }) {
+    const s = (x) => (typeof x === 'string' ? x : ''), names = (l) => (Array.isArray(l) ? l : []).map((a) => ({ family: s(a?.family), given: s(a?.given) }));
+    if (found === 'none') return { found };
+    if (!['ok', 'other'].includes(found) || !['article', 'conference', 'chapter', 'book', 'report', 'thesis', 'preprint', 'other'].includes(ref?.type)) return {};
+    return { found, ref: { ...Object.fromEntries(['type', 'title', 'year', 'container', 'volume', 'issue', 'page', 'article', 'publisher', 'short'].map((k) => [k, s(ref[k])])), authors: names(ref.authors), editors: names(ref.editors) } };
+  }
   // Reads a saved project and keeps only what belongs in one. Throws if it is something else.
   function load(text) {
     const d = JSON.parse(text), s = (x) => (typeof x === 'string' ? x : ''), list = (x) => (Array.isArray(x) ? x : []);
@@ -108,7 +115,7 @@ const Calc = (() => {
     p.title = s(d.title);
     p.questions = list(d.questions).map((q) => ({ id: s(q.id), text: s(q.text) })).filter((q) => q.id);
     const Q = new Set(p.questions.map((q) => q.id));
-    p.papers = list(d.papers).map((x) => ({ ...Object.fromEntries(['id', 'author', 'year', 'title', 'doi', 'file', 'fingerprint', 'pdfDoi', 'pdfTitle'].map((k) => [k, s(x[k])])), first: int(x.first), pages: int(x.pages) })).filter((x) => x.id);
+    p.papers = list(d.papers).map((x) => ({ ...Object.fromEntries(['id', 'author', 'year', 'title', 'doi', 'file', 'fingerprint', 'pdfDoi', 'pdfTitle'].map((k) => [k, s(x[k])])), first: int(x.first), pages: int(x.pages), doi: tidyDoi(s(x.doi)), ...details(x) })).filter((x) => x.id);
     const P = new Set(p.papers.map((x) => x.id));
     p.notes = list(d.notes).filter((n) => P.has(n.paper)).map((n) => ({
       ...Object.fromEntries(['id', 'paper', 'quote', 'comment', 'srcQuote', 'srcComment', 'colour'].map((k) => [k, s(n[k])])), page: int(n.page), source: n.source === 'pdf' ? 'pdf' : 'here', empty: !!n.empty, gone: !!n.gone,
@@ -145,7 +152,8 @@ const Calc = (() => {
     if (!list.length) return '';
     return list.length > 2 || etAl ? `${list[0]} et al.` : list.join(' & ');
   }
-  const findDoi = (text) => (text.replace(/(10\.\d{4,9}\/)\s+/g, '$1').match(/\b10\.\d{4,9}\/[^\s"<>]+/)?.[0] || '').replace(/[.,;:)\]]+$/, '');
+  const tidyDoi = (s) => s.trim().replace(/^(https?:\/\/(dx\.)?doi\.org\/|doi:\s*)/i, '').replace(/[\u2010-\u2015]/g, '-'); // some PDFs have a typographic hyphen in the DOI
+  const findDoi = (text) => tidyDoi(text.replace(/(10\.\d{4,9}\/)\s+/g, '$1').match(/\b10\.\d{4,9}\/[^\s"<>]+/)?.[0] || '').replace(/[.,;:)\]]+$/, '');
   const badTitle = (s) => !s || s.trim().split(/\s+/).length < 3 || /\d\.\.\d|\.(docx?|indd|pdf|tex|qxd)\b|^microsoft|^untitled|pour l'impression/i.test(s);
   // lines: the text of page 1 as [{ text, size, y }] from top to bottom; text: pages 1 and 2 as plain text
   function guess({ title, authors, doi, created }, lines, text) {
@@ -182,6 +190,6 @@ const Calc = (() => {
     const [best, hits] = [...seen].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0] || [1, 0];
     return hits >= 2 && hits >= edges.length * 0.6 ? best : 1;
   }
-  return { firstPage, clean, colour, toNotes, prefix, create, merge, setRule, removeQuestion, rows, pageOf, label, load, id, shortAuthor, surname, guess, order };
+  return { tidyDoi, firstPage, clean, colour, toNotes, prefix, create, merge, setRule, removeQuestion, rows, pageOf, label, load, id, shortAuthor, surname, guess, order };
 })();
 if (typeof module !== 'undefined') globalThis.Calc = Calc;

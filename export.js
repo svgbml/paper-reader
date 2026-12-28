@@ -38,24 +38,36 @@ const Export = (() => {
     return list;
   }
 
-  function docx(p, t) {
+  // zotero: every source becomes a citation of the Zotero plug-in for Word, and so does the reference list
+  function docx(p, t, zotero = false) {
     const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
     const run = (s) => String(s ?? '').split('\n').map((x) => `<w:r><w:t xml:space="preserve">${esc(x)}</w:t></w:r>`).join('<w:r><w:br/></w:r>');
-    const para = (s, style) => `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ''}${run(s)}</w:p>`;
+    const para = (s, style) => `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ''}${s?.xml ?? run(s)}</w:p>`; // text, or { xml } with finished runs
+    const char = (type) => `<w:r><w:fldChar w:fldCharType="${type}"/></w:r>`, code = (s) => `${char('begin')}<w:r><w:instrText xml:space="preserve">${esc(s)}</w:instrText></w:r>${char('separate')}`;
     const table = (widths, head, rows) => {
       const row = (cells, style) => `<w:tr><w:trPr><w:cantSplit/>${style ? '<w:tblHeader/>' : ''}</w:trPr>${cells.map((c, i) => `<w:tc><w:tcPr><w:tcW w:w="${widths[i]}" w:type="dxa"/></w:tcPr>${para(c, style || 'Cell')}</w:tc>`).join('')}</w:tr>`;
       return `<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="${widths.reduce((a, b) => a + b)}" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${widths.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${row(head, 'CellHead')}${rows.map((r) => row(r)).join('')}</w:tbl>`;
     };
-    const body = [para(p.title || t('untitled'), 'Title')];
-    for (const s of sections(p, t)) body.push(para(s.title, 'Heading1'), s.rows.length ? table([2300, 900, 6400, 4400], ['paper', 'page', 'quote', 'note'].map((k) => t(k)), s.rows) : para(t('none')));
-    body.push(para(t('papers'), 'Heading1'), table([2300, 7700, 4000], [t('paper'), t('paperTitle'), 'DOI'], p.papers.map((x) => [Calc.label(x), x.title, x.doi])), para(''));
+    const body = [para(p.title || t('untitled'), 'Title')], sources = Cite.list(p.papers), of = new Map(sources.map((x) => [x.paper.id, x]));
+    let cites = 0;
+    const cite = (n) => { const { paper, label } = of.get(n.paper), at = Calc.pageOf(paper, n.page), text = `(${label}, ${t('pageShort', { n: at })})`; return { xml: `${code(Cite.field(paper, at, text, `PR${++cites}`))}${run(text)}${char('end')}` }; };
+    const tables = [...p.questions.map((q, i) => [`${i + 1}. ${q.text || t('question', { n: i + 1 })}`, Calc.rows(p, q.id)]), [t('unsorted'), Calc.rows(p, null)]].filter(([, notes], i) => i < p.questions.length || notes.length);
+    for (const [title, notes] of tables) body.push(para(title, 'Heading1'), !notes.length ? para(t('none')) : zotero ? table([6600, 3000, 4400], ['quote', 'paper', 'note'].map((k) => t(k)), notes.map((n) => [n.quote, cite(n), n.comment]))
+      : table([2300, 900, 6400, 4400], ['paper', 'page', 'quote', 'note'].map((k) => t(k)), notes.map((n) => { const { paper, label } = of.get(n.paper); return [label, Calc.pageOf(paper, n.page), n.quote, n.comment]; })));
+    // Zotero only lists what is cited; the plain list has every paper.
+    const used = new Set(tables.flatMap(([, notes]) => notes.map((n) => n.paper))), listed = zotero ? sources.filter((x) => used.has(x.paper.id)) : sources;
+    const lines = listed.map(({ s, suffix }) => Cite.apa(s, t, suffix).map(([x, italic]) => `<w:r>${italic ? '<w:rPr><w:i/></w:rPr>' : ''}<w:t xml:space="preserve">${esc(x)}</w:t></w:r>`).join(''));
+    if (lines.length) body.push(para(t('references'), 'Heading1'), ...(listed.some((x) => !x.s.complete) ? [para(t('refsIncomplete'))] : []),
+      ...lines.map((x, i) => para({ xml: `${zotero && !i ? code(Cite.LIST) : ''}${x}${zotero && i === lines.length - 1 ? char('end') : ''}` }, 'Bibliography')));
+    const custom = zotero ? Cite.prefs(t('locale')).match(/[^]{1,250}/g) : null;
     const style = (id, name, ppr, rpr, base = 'Normal') => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="${base}"/><w:qFormat/><w:pPr>${ppr}</w:pPr><w:rPr>${rpr}</w:rPr></w:style>`;
     const side = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((s) => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="A6A6B8"/>`).join('');
     return zip({
-      '[Content_Types].xml': `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`,
-      '_rels/.rels': `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`,
+      '[Content_Types].xml': `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>${custom ? '<Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/>' : ''}</Types>`,
+      ...(custom ? { 'docProps/custom.xml': `${HEAD}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">${custom.map((s, i) => `<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="${i + 2}" name="ZOTERO_PREF_${i + 1}"><vt:lpwstr>${esc(s)}</vt:lpwstr></property>`).join('')}</Properties>` } : {}),
+      '_rels/.rels': `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>${custom ? '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/>' : ''}</Relationships>`,
       'word/_rels/document.xml.rels': `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
-      'word/styles.xml': `${HEAD}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="${t('locale')}"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${style('Title', 'Title', '<w:spacing w:after="200"/>', '<w:b/><w:sz w:val="40"/>')}${style('Heading1', 'heading 1', '<w:keepNext/><w:spacing w:before="360" w:after="120"/><w:outlineLvl w:val="0"/>', '<w:b/><w:sz w:val="28"/>')}${style('Cell', 'Cell', '<w:spacing w:before="40" w:after="40"/>', '<w:sz w:val="20"/>')}${style('CellHead', 'Cell head', '<w:keepNext/>', '<w:b/>', 'Cell')}<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:tblPr><w:tblBorders>${side}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`,
+      'word/styles.xml': `${HEAD}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="${t('locale')}"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${style('Title', 'Title', '<w:spacing w:after="200"/>', '<w:b/><w:sz w:val="40"/>')}${style('Heading1', 'heading 1', '<w:keepNext/><w:spacing w:before="360" w:after="120"/><w:outlineLvl w:val="0"/>', '<w:b/><w:sz w:val="28"/>')}${style('Cell', 'Cell', '<w:spacing w:before="40" w:after="40"/>', '<w:sz w:val="20"/>')}${style('CellHead', 'Cell head', '<w:keepNext/>', '<w:b/>', 'Cell')}${style('Bibliography', 'Bibliography', '<w:spacing w:after="120"/><w:ind w:left="720" w:hanging="720"/>', '')}<w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:tblPr><w:tblBorders>${side}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`,
       'word/document.xml': `${HEAD}<w:document ${W}><w:body>${body.join('')}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1418" w:bottom="1134" w:left="1418" w:header="709" w:footer="709" w:gutter="0"/></w:sectPr></w:body></w:document>`,
     });
   }
@@ -78,6 +90,6 @@ const Export = (() => {
       ...Object.fromEntries(sheets.map(([, xml], i) => [`xl/worksheets/sheet${i + 1}.xml`, xml])),
     });
   }
-  return { docx, xlsx, zip };
+  return { docx, xlsx, zip, esc };
 })();
 if (typeof module !== 'undefined') globalThis.Export = Export;

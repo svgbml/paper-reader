@@ -1,10 +1,10 @@
 // Makes the finished program in dist/: one file that opens with a double click.
 // The content security policy makes the browser refuse every connection except to its own updates and the addresses in tool.js.
-// Differs from the starter kit: pdf.js goes in compressed (#pack), fonts go in as data, and pdf.js may run its worker and its image decoders.
+// Differs from the starter kit: Crossref is an allowed address but not in tool.js, because the tool still blocks internet once a file is open; pdf.js goes in compressed (#pack), fonts go in as data, and pdf.js may run its worker and its image decoders.
 const fs = require('node:fs');
 const { gzipSync } = require('node:zlib');
 const TOOL = require('./tool.js');
-const hosts = [`https://raw.githubusercontent.com/svgbml/${TOOL.id}/program/`, ...TOOL.connect]; // the first is for updates
+const hosts = [`https://raw.githubusercontent.com/svgbml/${TOOL.id}/program/`, 'https://api.crossref.org/works', ...TOOL.connect]; // updates, and details of papers when that button is used
 const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src ${hosts.join(' ')}; form-action 'none'; base-uri 'none'">`;
 const read = (f) => fs.readFileSync(`${__dirname}/${f}`, 'utf8');
 const pdfjs = `${__dirname}/vendor/pdfjs`;
