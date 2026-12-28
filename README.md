@@ -59,7 +59,7 @@ Met 60 willekeurig gekozen artikelen uit [PubMed Central](https://pmc.ncbi.nlm.n
 | Jaar | 53 van 60 |
 | Titel, letterlijk gelijk aan PubMed Central | 49 van 60 |
 
-Van dezelfde 60 papers zijn er 53 met een DOI opgezocht bij Crossref: 51 gevonden. Bij één hoorde de DOI bij een andere titel dan de geraden titel, en één stond niet bij Crossref. Het Zotero-bestand is ingelezen met de importcode van Zotero ([translation-server](https://github.com/zotero/translation-server)): alle 60 papers en 132 notities kwamen goed over.
+Van dezelfde 60 papers zijn er 53 met een DOI opgezocht bij Crossref: 51 gevonden. Bij één hoorde de DOI bij een andere titel dan de geraden titel, en één stond niet bij Crossref. In [Zotero 11](https://www.zotero.org/download/) kwamen alle 60 papers, 132 notities en 4 collecties goed over. Zotero herkende ook alle 220 verwijzingen uit het Word-bestand en werkte ze bij; daarvoor speelde een script de rol van Word.
 
 Ook getest met voorbeeldbestanden van [pdf.js](https://github.com/mozilla/pdf.js/tree/master/test/pdfs) die in Adobe Acrobat en andere programma's zijn gemarkeerd, en met gescande pagina's.
 
@@ -72,7 +72,7 @@ Ook getest met voorbeeldbestanden van [pdf.js](https://github.com/mozilla/pdf.js
 - Een woord dat aan het eind van een regel is afgebroken, wordt aan elkaar gezet. Een echt streepje op die plek kan verdwijnen.
 - In een scan zonder tekstlaag is geen tekst te lezen. Je krijgt dan een lege regel met het paginanummer.
 - Wat je in dit programma markeert, komt in de tabel en niet in de pdf.
-- Niet getest: de Zotero-plug-in in Word, Firefox, Safari, en exports uit Zotero en Mendeley.
+- Niet getest: de knop *Refresh* in Word zelf, Firefox, Safari, en exports uit Zotero en Mendeley.
 
 ## Voor ontwikkelaars
 
@@ -86,4 +86,4 @@ node build.js     # maakt dist/Paper-Reader.html
 node look.js      # opent het programma in een browser en maakt schermafbeeldingen (heeft Playwright nodig)
 ```
 
-Nieuwe versie uitbrengen: verhoog `version` in `tool.js` en start bij *Actions* de workflow *Release*. Die maakt de release en zet het programma op de branch `program`, waar de updater kijkt. De updater werkt alleen als de repository openbaar is.
+Nieuwe versie uitbrengen: verhoog `version` in `tool.js`, schrijf in `NEWS.md` wat er nieuw is en start bij *Actions* de workflow *Release*. Die maakt de release en zet het programma op de branch `program`, waar de updater kijkt. De updater werkt alleen als de repository openbaar is.
